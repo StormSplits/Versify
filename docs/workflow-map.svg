@@ -1,6 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" role="img" aria-label="How Versify fits into a UEFN Verse coding workflow">
-  <rect x="1" y="1" width="898" height="248" rx="16" fill="#0F172A" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="32" y="42" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="800" fill="#F8FAFC">How Versify Fits Into Your UEFN Workflow</text>
-  <text x="868" y="42" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" fill="#64748B">Local · Fast · Compiler-Safe</text>
-  <rect x="32" y="72" width="188" height="148" rx="14" fill="#111827" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/><rect x="46" y="86" width="32" height="22" rx="11" fill="#38BDF8" fill-opacity="0.18"/><text x="62" y="101" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" fill="#38BDF8">01</text><text x="46" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">Your UEFN Project</text><circle cx="51" cy="152" r="2.6" fill="#38BDF8"/><text x="60" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Authored .verse files</text><circle cx="51" cy="173" r="2.6" fill="#38BDF8"/><text x="60" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">.vproject &amp; Epic digests</text><circle cx="51" cy="194" r="2.6" fill="#38BDF8"/><text x="60" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Reflected UI &amp; assets</text><line x1="224" y1="146.0" x2="243" y2="146.0" stroke="#475569" stroke-width="2" stroke-linecap="round"/><polygon points="243,141.0 250,146.0 243,151.0" fill="#64748B"/><rect x="248" y="72" width="188" height="148" rx="14" fill="#111827" stroke="#8B5CF6" stroke-opacity="0.55" stroke-width="1.5"/><rect x="262" y="86" width="32" height="22" rx="11" fill="#8B5CF6" fill-opacity="0.18"/><text x="278" y="101" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" fill="#8B5CF6">02</text><text x="262" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">Instant Local Map</text><circle cx="267" cy="152" r="2.6" fill="#8B5CF6"/><text x="276" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Runs locally in &lt; 1 sec</text><circle cx="267" cy="173" r="2.6" fill="#8B5CF6"/><text x="276" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">0 API keys · 0 tokens</text><circle cx="267" cy="194" r="2.6" fill="#8B5CF6"/><text x="276" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Stays on disk, never dumped</text><line x1="440" y1="146.0" x2="459" y2="146.0" stroke="#475569" stroke-width="2" stroke-linecap="round"/><polygon points="459,141.0 466,146.0 459,151.0" fill="#64748B"/><rect x="464" y="72" width="188" height="148" rx="14" fill="#111827" stroke="#10B981" stroke-opacity="0.55" stroke-width="1.5"/><rect x="478" y="86" width="32" height="22" rx="11" fill="#10B981" fill-opacity="0.18"/><text x="494" y="101" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" fill="#10B981">03</text><text x="478" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">1-Call Answers</text><circle cx="483" cy="152" r="2.6" fill="#10B981"/><text x="492" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Batch API lookups (def)</text><circle cx="483" cy="173" r="2.6" fill="#10B981"/><text x="492" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Symbol cards (explain)</text><circle cx="483" cy="194" r="2.6" fill="#10B981"/><text x="492" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Blast radius (affected)</text><line x1="656" y1="146.0" x2="675" y2="146.0" stroke="#475569" stroke-width="2" stroke-linecap="round"/><polygon points="675,141.0 682,146.0 675,151.0" fill="#64748B"/><rect x="680" y="72" width="188" height="148" rx="14" fill="#111827" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.5"/><rect x="694" y="86" width="32" height="22" rx="11" fill="#F59E0B" fill-opacity="0.18"/><text x="710" y="101" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" fill="#F59E0B">04</text><text x="694" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">Cleaner Verified Code</text><circle cx="699" cy="152" r="2.6" fill="#F59E0B"/><text x="708" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Reuse existing helpers</text><circle cx="699" cy="173" r="2.6" fill="#F59E0B"/><text x="708" y="177" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Keep UEFN lifecycle safety</text><circle cx="699" cy="194" r="2.6" fill="#F59E0B"/><text x="708" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#CBD5E1">Compile cleanly in UEFN</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-label="Versify workflow: .verse files, Epic digests, and reflected assets build one local project graph queried by def, explain, affected, subclasses, and report">
+  <rect x="0.75" y="0.75" width="958.5" height="468.5" rx="14" fill="#F5F3ED" stroke="#C9CCC5" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="38" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#707873" letter-spacing="1.4">THE WORKFLOW</text>
+  <text x="924" y="38" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#707873">LOCAL · ZERO API KEYS</text>
+  <line x1="36" y1="52" x2="924" y2="52" stroke="#C9CCC5" stroke-width="1"/>
+
+  <text x="36" y="92" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="#171C19" letter-spacing="-0.4">Build once. Navigate by symbol.</text>
+  <text x="36" y="116" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#707873">Versify maps your Verse files and Epic digests locally, then answers focused queries in one call.</text>
+
+  <!-- 3 Input Cards -->
+  <g font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="36" y="142" width="166" height="126" rx="12" fill="#E9E8E1" stroke="#C9CCC5" stroke-width="1"/>
+    <text x="52" y="172" font-size="15" font-weight="700" fill="#171C19">.verse files</text>
+    <text x="52" y="198" font-size="12" fill="#707873">Devices</text>
+    <text x="52" y="218" font-size="12" fill="#707873">Scene Graph</text>
+    <text x="52" y="238" font-size="12" fill="#707873">UI &amp; helpers</text>
+
+    <rect x="218" y="142" width="166" height="126" rx="12" fill="#E9E8E1" stroke="#C9CCC5" stroke-width="1"/>
+    <text x="234" y="172" font-size="15" font-weight="700" fill="#171C19">Epic digests</text>
+    <text x="234" y="198" font-size="12" fill="#707873">Fortnite.digest</text>
+    <text x="234" y="218" font-size="12" fill="#707873">Verse.digest</text>
+    <text x="234" y="238" font-size="12" fill="#707873">UnrealEngine.digest</text>
+
+    <rect x="400" y="142" width="166" height="126" rx="12" fill="#E9E8E1" stroke="#C9CCC5" stroke-width="1"/>
+    <text x="416" y="172" font-size="15" font-weight="700" fill="#171C19">Reflected assets</text>
+    <text x="416" y="198" font-size="12" fill="#707873">Widgets</text>
+    <text x="416" y="218" font-size="12" fill="#707873">Materials</text>
+    <text x="416" y="238" font-size="12" fill="#707873">Entity prefabs</text>
+  </g>
+
+  <!-- Crisp orthogonal connectors into Local Graph -->
+  <line x1="119" y1="268" x2="119" y2="290" stroke="#171C19" stroke-width="1.8"/>
+  <line x1="301" y1="268" x2="301" y2="290" stroke="#171C19" stroke-width="1.8"/>
+  <line x1="483" y1="268" x2="483" y2="290" stroke="#171C19" stroke-width="1.8"/>
+  <line x1="119" y1="290" x2="588" y2="290" stroke="#171C19" stroke-width="1.8"/>
+  <line x1="588" y1="290" x2="588" y2="220" stroke="#171C19" stroke-width="1.8"/>
+  <line x1="588" y1="220" x2="608" y2="220" stroke="#171C19" stroke-width="1.8"/>
+  <polygon points="614,220 604,215 604,225" fill="#171C19"/>
+
+  <!-- Dark Local Project Graph Card -->
+  <rect x="616" y="136" width="308" height="168" rx="14" fill="#151B18"/>
+  <text x="640" y="168" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#B8F044">&lt;/&gt;</text>
+  <text x="680" y="168" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="800" fill="#F7F7F2" letter-spacing="0.4">LOCAL PROJECT GRAPH</text>
+  <line x1="640" y1="184" x2="900" y2="184" stroke="#46534A" stroke-width="1"/>
+  <text x="640" y="228" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#B8F044">9,857</text>
+  <text x="768" y="228" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#B8F044">17,580</text>
+  <text x="640" y="248" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#AEB7B0" letter-spacing="1.0">SYMBOLS</text>
+  <text x="768" y="248" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#AEB7B0" letter-spacing="1.0">RELATIONSHIPS</text>
+  <text x="640" y="284" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#BFC8C1">Built in 894 ms · 0 AI tokens</text>
+
+  <!-- Query row -->
+  <text x="36" y="344" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#707873" letter-spacing="1.3">ASK IT TO</text>
+  <g transform="translate(36, 358)">
+    <rect x="0" y="0" width="168" height="74" rx="10" fill="#E9E8E1"/>
+    <text x="14" y="28" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#171C19">def</text>
+    <text x="14" y="50" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#707873">Batch API signatures</text>
+
+    <rect x="180" y="0" width="168" height="74" rx="10" fill="#E9E8E1"/>
+    <text x="194" y="28" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#171C19">explain</text>
+    <text x="194" y="50" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#707873">Callers &amp; subscriptions</text>
+
+    <rect x="360" y="0" width="168" height="74" rx="10" fill="#E9E8E1"/>
+    <text x="374" y="28" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#171C19">affected</text>
+    <text x="374" y="50" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#707873">Trace refactor impact</text>
+
+    <rect x="540" y="0" width="168" height="74" rx="10" fill="#E9E8E1"/>
+    <text x="554" y="28" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" font-weight="700" fill="#171C19">subclasses</text>
+    <text x="554" y="50" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#707873">Devices &amp; components</text>
+
+    <rect x="720" y="0" width="168" height="74" rx="10" fill="#E9E8E1"/>
+    <text x="734" y="28" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#171C19">report / cycles</text>
+    <text x="734" y="50" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#707873">Architecture &amp; health</text>
+  </g>
 </svg>
