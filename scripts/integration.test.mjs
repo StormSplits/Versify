@@ -44,6 +44,15 @@ test('MCP build, paginated query, neighbors, path, file, status and export', t =
   assert.equal(call('versify_status').result.structuredContent.fresh, true);
   assert.equal(call('versify_diagnostics').result.structuredContent.total, 0);
   assert.equal(call('versify_export').result.structuredContent.format, 'versify-context-1');
+  assert.equal(call('versify_def', { names: ['A', 'B'] }).result.structuredContent.results.length, 2);
+  assert.equal(call('versify_explain', { symbol: 'B' }).result.structuredContent.incoming[0].node.qualifiedName, 'A');
+  assert.equal(call('versify_outline', { file: 'main.verse' }).result.structuredContent.symbols.length, 2);
+  assert.equal(call('versify_affected', { symbol: 'B', depth: 2 }).result.structuredContent.impacted.length, 1);
+  assert.equal(call('versify_subclasses', { base: 'creative_device' }).result.structuredContent.count, 0);
+  assert.equal(call('versify_importers', { target: '/Verse' }).result.structuredContent.count, 0);
+  assert.equal(call('versify_cycles').result.structuredContent.count, 0);
+  assert.equal(call('versify_report').result.structuredContent.summary.projectFiles, 1);
+  assert.equal(call('versify_debt').result.structuredContent.count, 0);
   assert.equal(call('versify_refresh').result.structuredContent.refresh.reused, 1);
 });
 test('MCP invalid arguments and missing index are controlled tool errors', t => {

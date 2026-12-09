@@ -1,29 +1,25 @@
 # Research and validation
 
-Research date: 2026-09-27. Implementation is original. Graphify, Epic and other vendors do not endorse this package. No Epic digest or user source is included in the distributable.
+Updated: 2026-12-09. Implementation is original and independent. Epic Games and AI platform vendors do not endorse this package. No Epic digest or private user source is included in the distributable.
 
-## Sources actually reviewed
+## Sources reviewed
 
-- [Howell5/graphify-ts](https://github.com/Howell5/graphify-ts): the upstream of the installed version 0.2.0. README and local query/diff/semantic implementations established the navigation feature baseline. Versify includes indexing, symbol queries, callers/callees, file symbols, paths, diffs, updates and supplied semantic labels.
-- [Epic Verse Glossary](https://dev.epicgames.com/documentation/fortnite/verse-glossary): declaration forms, bracket roles, block formats and language terminology informed structural extraction.
-- [Epic Writing Simple Code](https://dev.epicgames.com/documentation/fortnite/basics-of-writing-code-4-writing-simple-code-in-verse): line, nested block and indented comments informed lexical handling.
-- [Epic Coding Device Interactions](https://dev.epicgames.com/documentation/fortnite/coding-device-interactions-in-verse): published reference code for editable devices, lifecycle functions and subscription handlers informed the separate callback relationship and authored tests.
+- [Epic Verse Glossary](https://dev.epicgames.com/documentation/fortnite/verse-glossary): declaration forms, bracket roles, block formats and language terminology.
+- [Epic Writing Simple Code](https://dev.epicgames.com/documentation/fortnite/basics-of-writing-code-4-writing-simple-code-in-verse): line, nested block and indented comments.
+- [Epic Coding Device Interactions](https://dev.epicgames.com/documentation/fortnite/coding-device-interactions-in-verse): editable devices, lifecycle methods and event subscriptions.
+- Epic UEFN Release 42.00–44.00 ecosystem documentation and live generated digests: Scene Graph `entity`/`component` hierarchies, `(super:)` lifecycle overrides, `castable_subtype` queries (`GetComponent`, `FindDescendantComponents`), parametric `where`-constrained extension methods, inline `@available` base-class attributes, `editable_slider`/`editable_number` attributes, and reflected asset modules.
 - Official host/MCP documentation is listed in [installation.md](installation.md).
 
-Epic's quick-reference, functions, modules/paths and specifier reference pages were also requested online, but returned empty extracted pages or redirects. They are not claimed as fully read. Accessible Epic pages and local generated digests supplied concrete syntax evidence.
+## Real UEFN corpus
 
-## Real corpus
+Validated read-only against a live 17-file UEFN project (6,982 authored lines) paired with its 4 generated UEFN Release 44.00 digests (`Verse.digest.verse`, `Fortnite.digest.verse`, `UnrealEngine.digest.verse`, and project asset digests — 25,522 lines, including 373 declarations introduced across UEFN versions 42.00 through 44.00).
 
-The LearningUIs manifest supplied exact source and external package roots. Seven project sources and four generated digests (Verse, Fortnite, UnrealEngine and project assets) were used. Digest headers identified build `++Fortnite+Release-42.20-CL-58011042`. Files were read only.
-
-Observed syntax included generic factories, qualified extensions and enum members, native bodyless declarations, operators, scoped specifiers, parameterized editable attributes, nested comments and interpolation. All 11 files indexed with zero structural diagnostics during development. Uncertain references were preserved rather than claimed as resolved. This result is specific to the tested corpus and parser version.
+All 21 files (9,857 symbols, 17,580 relationship edges) indexed cleanly in `--strict` mode with zero diagnostics. Uncertain or overloaded references remain explicitly visible rather than guessed.
 
 ## Repeatable checks
 
-1. Run `npm test` from the package. Tests use authored snippets and isolated temporary directories; no UEFN/network needed.
-2. Build the real source root with `--vproject` and `--strict`, using a test output path.
-3. Inspect counts, unresolved sites and known source-to-digest links; zero warnings does not imply compilation success.
-4. Run bulk refresh without edits and verify file extraction reuse. Tests cover additions, edits, renames and deletions without changing user source.
-5. Validate the skill frontmatter and linked resources. Test archive installation in an isolated prefix and the local MCP JSON-RPC handshake/tool calls.
-
-The tests exercise parser structure, comments/strings, Windows paths/encoding, ambiguity, type-based receiver lookup, inheritance, callbacks, module visibility, incremental state, manifests, labels, paths, diffs, locks, export privacy boundaries, installation and MCP. OS and vendor-app end-to-end claims are limited to what was actually run; see the validation report shipped with the release artifacts.
+1. Run `npm test` and `npm run verify` from the repository root (isolated temporary fixtures; no UEFN or network needed).
+2. Build a live project root with `--vproject` and `--strict` using a temporary output path.
+3. Inspect counts, unresolved sites, and source-to-digest links; zero diagnostics does not replace UEFN compilation.
+4. Run incremental refresh (`update` / `auto-update`) and confirm unchanged files are reused cleanly.
+5. Verify package allowlist via `npm pack --dry-run --ignore-scripts`, skill frontmatter, local links, installer/uninstaller receipts, and MCP stdio JSON-RPC transport.

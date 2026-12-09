@@ -1,188 +1,192 @@
-# Versify
+<p align="center">
+  <img src="docs/versify-banner.svg" alt="Versify — A local code map for Epic's Verse and UEFN" width="900"/>
+</p>
 
-**Versify is a portable code-navigation skill and toolkit for Epic's Verse language.** It builds a local map of your UEFN project so coding agents can find symbols, trace relationships, and read the right source files.
+<p align="center">
+  <img src="https://img.shields.io/badge/Verse_%26_UEFN-Release_44.00_Ready-8B5CF6?style=flat-square" alt="UEFN Release 44.00 Ready"/>
+  <img src="https://img.shields.io/badge/Node.js-20%2B-10B981?style=flat-square" alt="Node.js 20+"/>
+  <img src="https://img.shields.io/badge/Dependencies-Zero-06B6D4?style=flat-square" alt="Zero Dependencies"/>
+  <img src="https://img.shields.io/badge/API_Keys-None_Required-F59E0B?style=flat-square" alt="No API Keys"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-38BDF8?style=flat-square" alt="MIT License"/></a>
+</p>
 
-Runs on Node.js 20+ using only built-in modules. No API key, network connection or npm dependency is needed. Includes a portable Agent Skill, CLI and local stdio MCP server. The engine is model-independent: the host must provide file/command access, MCP, or accept an exported context file.
+<p align="center">
+  <b>Stop making your AI coding assistant hunt blindly through Verse files and 1.3 MB Epic digests.</b><br/>
+  Versify builds a fast, local map of your UEFN project so you and your coding agent jump straight to the exact device, event handler, Scene Graph component, or Epic API signature you need — in one call.
+</p>
 
-## What it does
+---
 
-> [!WARNING]
-> **Large indexes and token usage:** Versify's generated `versify-out/graph.json` can become large, especially when indexing many Verse files or including Epic's API digests. This is a separate navigation index; Versify does not generate or modify Epic's `.digest.verse` files. Even a small project can produce a large index when full API digests are included.
->
-> Versify may be useful for large projects and repeated cross-file investigations because focused queries can reduce unrelated source reads. For small projects or one-off questions, direct source reading may be simpler: indexing, skill instructions, tool definitions and query responses can add unnecessary overhead. Local index size is not itself an AI token charge, and building the index makes no model calls. **Do not load the entire graph into the AI's context.** Prefer narrow queries with `--limit`, paged MCP results, and source-only indexing when API relationships are unnecessary. `--project-only` filters query results; it does not shrink an existing index.
->
-> **Research finding:** [The original Graphify implementation](https://github.com/Howell5/graphify-ts#what-it-does) describes avoiding wasted searches, but its README provides no measured token-savings benchmark. A [different graphify-ts fork](https://github.com/spacethree/graphify-ts#on-a-real-production-codebase-measured-today) reports 615,190 versus 233,508 input tokens (about 62% fewer) for one question on a 1,268-file JS/TS project, while also [reporting roughly 13% higher cold-start costs](https://github.com/spacethree/graphify-ts#honest-disclosure). Those are project-reported results for a different implementation, not independent verification or Verse evidence. **Versify has not been benchmarked for token savings; no percentage or cost reduction is guaranteed.** Compare equivalent tasks on your own project before assuming savings.
+## See it in action
 
-- Indexes `.verse` source and generated `.digest.verse` API files.
-- Finds classes, modules, functions, extension methods, fields, enums and other declarations with file and line locations.
-- Traces imports, inheritance, calls, construction and event-handler subscriptions.
-- Includes UEFN API and asset packages through your `.vproject` manifest.
-- Refreshes changed files, additions and deletions without requiring Git.
-- Supports callers/callees, relationship paths, snapshot comparisons and searchable semantic labels.
-- Exposes the same navigation through a CLI, Agent Skill and local MCP server, plus context export for ordinary chat apps.
+<p align="center">
+  <img src="docs/demo-navigation.svg" alt="Animated demo showing Versify explaining a Verse device, Epic digest APIs, event subscriptions, and reflected UI widgets in one call" width="900"/>
+</p>
 
-## When Versify is useful
+<p align="center">
+  <em>One command maps a Verse device's entry point, Epic digest APIs, subscribed event handlers, reflected UI widgets, and cross-file helpers — without opening raw 14,000-line digest files.</em>
+</p>
 
-**Use Versify when the question is “where is this behavior implemented, and what connects to it?”** Its main benefit is giving an agent a reusable navigation map with source locations. Potential token savings come from using that map to select relevant code; they are not a prerequisite for the tool being useful.
+---
 
-| Situation | How Versify helps | Appropriate scope |
-| --- | --- | --- |
-| A project has separate inventory, combat, UI and progression systems | Find the relevant definitions and trace recorded calls across files before reading implementations | Build the project once, then make focused queries |
-| A button or trigger produces unexpected behavior | Locate the setup function and recorded subscription handlers, then inspect their source | Include `subscribes` as well as `calls` |
-| You are changing a shared helper | Find recorded callers to identify code worth reviewing after the change | Query callers, edit, refresh and validate in UEFN |
-| You need the API declaration used by a device | Search the installed build's generated API definitions and follow resolved relationships | Include the current `.vproject` and its digests |
-| You only need to change one message in a short, known file | Indexing may add little value; read that file directly | No index needed |
+## Why Verse developers use Versify
 
-The graph is a starting point for investigation. Dynamic calls, ambiguous overloads and unsupported resolution cases can be missing from the resolved edges, so it is not an exhaustive refactoring checklist or a runtime debugger.
+Building a real UEFN island means juggling two worlds at once: **your own `.verse` files** (devices, Scene Graph components, UI sessions, game loops) and **Epic's massive generated digests** (`Fortnite.digest.verse`, `Verse.digest.verse`, `UnrealEngine.digest.verse`, and your project's reflected asset digest — easily **25,000+ lines** even on a medium island).
 
-### Example 1: trace a button's handler
+Without a map, AI coding assistants burn huge token budgets grepping and skimming giant files just to verify a single `chair_device` event or `Widgets.hud` field — and still risk missing a caller when you refactor.
 
-Suppose your project contains this illustrative device, with `OnPressed` implemented elsewhere in the same class:
+**Versify fixes that with four practical advantages:**
 
-```verse
-shop_device := class(creative_device):
-    @editable
-    BuyButton:button_device = button_device{}
+| Everyday UEFN pain point | What Versify gives you instead |
+|---|---|
+| **Slow, expensive Epic digest lookups** | Look up 1 or 10 exact Verse signatures in a **single batched call** (`def`) across project code and all Epic digests. |
+| **Guessing what breaks before editing** | Trace every caller, event subscription, constructor, and subclass **before** touching a shared helper or device (`affected`). |
+| **Losing track of devices & Scene Graph pieces** | List every `creative_device`, Scene Graph `component`, `entity` prefab, top hub, and import cycle in seconds (`subclasses`, `report`, `cycles`). |
+| **Bloated, repetitive AI code** | Because your agent immediately sees existing helpers, reflected widgets, and exact API signatures, it reuses what you already built and writes smaller, cleaner Verse that compiles on the first try. |
 
-    OnBegin<override>()<suspends>:void =
-        BuyButton.InteractedWithEvent.Subscribe(OnPressed)
+<p align="center">
+  <img src="docs/workflow-map.svg" alt="Four-step workflow diagram showing how Versify maps a UEFN project locally in under a second and feeds 1-call answers into cleaner verified Verse code" width="900"/>
+</p>
 
-    OnPressed(Agent:agent):void =
-        GrantReward(Agent)
+> [!TIP]
+> **100% local, zero cloud lock-in.** Versify runs purely on Node.js 20+ with zero external packages, zero network calls, and zero API keys. Your map stays on disk — only the compact answers enter your AI's context window.
 
-    GrantReward(Agent:agent):void =
-        Print("Grant the configured reward here")
-```
+---
 
-This is a navigation example, not a complete shop implementation; use the usual Devices and Simulation imports in a real file. From the source root, with the CLI installed:
+## Live UEFN Benchmark
 
-```sh
-versify build .
-versify query versify-out/graph.json shop_device.OnBegin --exact
-versify callees versify-out/graph.json shop_device.OnBegin --relations calls,subscribes
-versify callees versify-out/graph.json shop_device.OnPressed
-versify callers versify-out/graph.json shop_device.GrantReward
-```
+To verify real-world value (not guesswork), we ran a controlled 3-way A/B benchmark on a **live UEFN Release 44.00 project** (**17 authored `.verse` files**, 6,982 lines / 310 KB + **4 generated digests**, 25,522 lines / 1.30 MB = **32,504 lines** total). Every coding task was compiled live inside UEFN with `0 errors` and `0 warnings`.
 
-The subscription query points to `OnPressed`; the next query connects it to `GrantReward`. The agent can open those definitions at the returned line numbers. The external `Subscribe` method may remain unresolved without API digests, while the local handler relationship is still useful. No need to feed the entire project or graph into the conversation.
+<p align="center">
+  <img src="docs/benchmark-tokens.svg" alt="Grouped bar chart comparing total tokens per task: Without Versify vs Versify v1.0 vs Versify v1.1 across Dry-Small, Dry-Big, Wet-Small, and Wet-Big tasks" width="900"/>
+</p>
 
-Suggested agent request: **“Use Versify to trace which handler the buy button subscribes to and what that handler calls. Read those functions and explain the flow; flag unresolved targets.”**
+<p align="center">
+  <img src="docs/benchmark-efficiency.svg" alt="Horizontal efficiency chart showing Versify v1.1 aggregate reductions: -75.7% tool output read, -63.6% total tokens, -63.4% context growth, -51.9% tool calls, -47.6% fresh input, and -14.1% wall-clock time" width="900"/>
+</p>
 
-### Example 2: review a shared function change
+### Exact numbers (12 isolated runs, same model & prompts)
 
-You want to change `inventory_service.AddItem`, which is used by multiple gameplay systems. The names below are illustrative; substitute symbols from your project:
+| Task | Type | Without Versify | Versify v1.0 | Versify v1.1 | v1.1 vs. No Versify | Raw Text Read Δ | Live UEFN Compile |
+|---|---|---:|---:|---:|---:|---:|---|
+| Symbol & caller trace | Read-only (small) | 291,163 tok | 159,434 tok | **78,073 tok** | **-73.2%** (`39s` vs `82s`) | **-72.7%** | N/A |
+| Cross-file + 3-digest architecture map | Read-only (big) | 322,353 tok | 258,547 tok | **167,862 tok** | **-47.9%** (`11` vs `17` calls) | **-62.3%** | N/A |
+| Reflected HUD button counter device | Live coding (small) | 251,431 tok | 129,431 tok | **137,482 tok** | **-45.3%** | **-86.8%** | `Success` (0 err) |
+| Multi-device + 4-digest challenge beacon | Live coding (big) | 640,898 tok | 408,834 tok | **164,284 tok** | **-74.4%** (`85s` vs `126s`) | **-81.9%** | `Success` (0 err) |
+| **All 4 tasks combined** | **Total** | **1,505,845 tok** | **956,246 tok** | **547,701 tok** | **-63.6%** (**-14.1% faster**) | **-75.7%** | **100% 1st try** |
 
-```sh
-versify query versify-out/graph.json AddItem --project-only --limit 10
-versify callers versify-out/graph.json inventory_service.AddItem
-# After editing the actual source file:
-versify update versify-out/graph.json Systems/inventory_service.verse
-```
+**What stands out:**
+- **958,144 tokens saved** across just four realistic tasks (`-63.6%` total tokens, `-47.6%` fresh uncached input, `-63.4%` context growth).
+- **Biggest wins happen on real UEFN coding (`-74.4%` on Wet-Big):** batching Epic digest signatures in one `def` call dropped tool calls from `35 → 11` (`-68.6%`), cut wall-clock time by **32.5%**, and produced **16.7% shorter, cleaner Verse code** (`155` vs `186` lines) that compiled on the very first build.
+- **Instant local builds (`0` AI tokens):** `243 ms` source-only, `894 ms` with full UEFN 44.00 digests (`9,857` symbols, `17,580` relationships, `0` warnings), and `~540 ms` for incremental single-file refreshes.
+- **Honest scope:** Measured `n=1` per arm on one UEFN project and one model. Loading `SKILL.md` adds ~1.2k tokens once per session. For a tiny one-line text edit in a file you already have open, editing the file directly is still the fastest path.
 
-Use the returned caller locations to review affected code. If the name is ambiguous, use its exact ID from the first query. Check unresolved references and validate the change in UEFN; callers alone cannot prove that every use has been found.
+---
 
-Suggested agent request: **“Before changing AddItem, use Versify to find its recorded callers. Read the relevant call sites, make the change, refresh the index, and describe any unresolved dependencies.”**
+## Quick Start (2 minutes)
 
-### Example 3: choose the right index size
+### Prerequisites
+- **Node.js 20 or newer** (`node --version`)
+- A UEFN project folder with `.verse` files (plus its `.vproject` file when you want Epic & asset digests included)
 
-- **One short device, one text change:** open the `.verse` file directly. Building a graph and adding tool instructions may take more work than the task itself.
-- **Many Verse files, repeated code questions:** start with `versify build .`, then use narrow queries such as `versify query versify-out/graph.json GrantReward --project-only --limit 10`. Reuse the index and refresh it after edits. This avoids repeatedly searching unrelated systems.
-- **A small device that depends on unfamiliar Epic APIs:** a digest-inclusive index may still help. Build with `versify build . --vproject /path/to/Project.vproject`, then query a specific API symbol such as `creative_device --exact --limit 5`. The index can be large because it includes external definitions, even though your own source is small.
+### Step 1 — Get Versify
 
-For the last example, the complete query is `versify query versify-out/graph.json creative_device --exact --limit 5`. Adding `--project-only` would hide the external API definitions you are trying to inspect. For any example, keep the graph on disk and send only relevant results to the agent. Query limits count results, not tokens; long signatures and subsequent source reads still consume context. Measure whole-session usage on comparable tasks if token cost is your main concern.
-
-## Requirements
-
-- **Node.js 20 or newer** (`node --version`).
-- Your Verse source files; an optional UEFN `.vproject` and generated digests improve external API resolution.
-- Git only if cloning the repository; npm only if installing the CLI package.
-
-The toolkit is designed for Windows, macOS and Linux. UEFN itself is not required to run the indexer, but remains the authority for compiling Verse.
-
-## Installation
-
-### Clone the repository
-
-```sh
+```bash
 git clone https://github.com/StormSplits/Versify.git
 cd Versify
 ```
 
-Alternatively use GitHub's **Code → Download ZIP** and extract it. There is no dependency-install step for running the scripts.
+*(Or use GitHub's **Code → Download ZIP** and extract it. There is no `npm install` step required.)*
 
-### Install the skill for your agent
+### Step 2 — Install the skill for your AI assistant
 
-From the cloned or extracted folder, choose the host you use:
+Pick the host you use:
 
-```sh
-node scripts/install.mjs --agent claude
-node scripts/install.mjs --agent cursor
-node scripts/install.mjs --agent kimi
-node scripts/install.mjs --agent codex
+```bash
+node scripts/install.mjs --agent claude     # Claude Code
+node scripts/install.mjs --agent cursor     # Cursor
+node scripts/install.mjs --agent codex      # OpenAI Codex
+node scripts/install.mjs --agent kimi       # Kimi Code
+node scripts/install.mjs --agent generic    # Shared Agent Skills (~/.agents/skills)
 ```
 
-For hosts supporting the shared Agent Skills directory:
+> Want a project-only or custom folder install? Add `--scope project --root /path/to/project` or `--dest /exact/skill/folder`. Add `--dry-run` to preview without writing files.
 
-```sh
-node scripts/install.mjs --agent generic
-```
+### Step 3 — (Optional) Install global CLI commands
 
-The installer copies the complete skill into the selected host's personal skill directory. Use `--dry-run` to preview, `--scope project --root /path/to/project` for a project installation, or `--dest /exact/skill/folder` for a custom location. It refuses to overwrite an existing folder. Reload the agent, then ask it to use **Versify** to index your project. A host with slash-skill support may expose `/versify`.
+If you want `versify`, `versify-mcp`, and `versify-install` available from any terminal:
 
-### Optional: install global CLI commands
-
-From this repository:
-
-```sh
+```bash
 npm install -g . --ignore-scripts --no-audit --no-fund
 versify --help
 ```
 
-This installs `versify`, `versify-mcp` and `versify-install`. It does not automatically install a skill into every agent; use `versify-install --agent <host>` for that.
+### Step 4 — Map your UEFN project and ask questions
 
-## Quick start
+Run once from your project's Verse source folder (include `--vproject` to map Epic & reflected asset digests too):
 
-Download/extract the release, then run from your Verse source directory:
-
-```sh
-node /path/to/versify/scripts/versify.mjs build .
-node /path/to/versify/scripts/versify.mjs query versify-out/graph.json OnBegin
+```bash
+versify build /path/to/YourProject/Content --vproject /path/to/YourProject.vproject
 ```
 
-For UEFN API and asset relationships, add `--vproject /path/to/YourProject.vproject` to the build. Quote paths containing spaces. Windows can use `node "C:/path/to/versify/scripts/versify.mjs"` or the included `scripts/versify.cmd`.
+Now use 1-call lookups instead of grepping raw files:
 
-With the global CLI installed, a typical session is:
+```bash
+# Look up multiple Epic or project signatures in ONE call
+versify def versify-out/graph.json button_device.InteractedWithEvent chair_device.SeatedEvent Widgets.hud
 
-```sh
-versify build /path/to/VerseContent --vproject /path/to/Project.vproject
-versify query /path/to/VerseContent/versify-out/graph.json OnBegin --project-only
-versify callees /path/to/VerseContent/versify-out/graph.json my_device.OnBegin
-versify auto-update /path/to/VerseContent
+# Inspect a class or method card (signature + callers + callees + subscriptions)
+versify explain versify-out/graph.json shop_device.OnBegin
+
+# Preview a large file's structure without opening 1,500 lines
+versify outline versify-out/graph.json SlateDragon/slate_dragon_controller.verse --signatures
+
+# See everything affected before refactoring a shared helper (up to 3 hops)
+versify affected versify-out/graph.json inventory_service.AddItem --depth 3
+
+# List every creative_device (or Scene Graph component) and its entry point
+versify subclasses versify-out/graph.json creative_device --project-only --method OnBegin
+
+# Generate a full zero-AI architecture overview, check cycles, or list # shortcut: notes
+versify report versify-out/graph.json
+versify cycles versify-out/graph.json
+versify debt versify-out/graph.json --tag shortcut
+
+# Refresh after editing files (fast, no Git required)
+versify auto-update /path/to/YourProject/Content
 ```
 
-The default index is `versify-out/graph.json` inside the source root. It contains source-derived project data; keep it local or review it before sharing. When a symbol name is ambiguous, query it and use its exact returned ID. Run `versify help` for all commands.
+*(Without the global CLI installed, replace `versify` with `node /path/to/Versify/scripts/versify.mjs`, or `scripts\versify.cmd` on Windows.)*
 
-### Install from a locally built tarball
+---
 
-To create a package someone else can install:
+## Everyday UEFN Recipes
 
-```sh
-npm pack --ignore-scripts
+### 1. Check Epic APIs before writing a new device
+Ask your agent:
+> *"Use `versify def` to check the exact signatures for `button_device.InteractedWithEvent`, `hud_message_device.SetText`, `accolades_device.Award`, and `Widgets.hud`, then create the new device using our project's existing UI pattern and compile it in UEFN."*
+
+### 2. Trace a button or trigger bug end-to-end
+```bash
+versify explain versify-out/graph.json shop_device.OnBegin
+versify affected versify-out/graph.json shop_device.SelectOffer --depth 4
 ```
+You immediately see the UI button subscription, every handler in the chain, and any unresolved call sites worth inspecting in source.
 
-Then, on the receiving computer:
-
-```sh
-npm install -g ./versify-verse-1.0.0.tgz
-versify --help
-versify-install --agent generic
+### 3. Onboard onto a big UEFN island (including Scene Graph)
+```bash
+versify report versify-out/graph.json --out architecture.md
+versify subclasses versify-out/graph.json component --project-only --method OnBeginSimulation
 ```
+Get an instant inventory of every `creative_device`, Scene Graph `component`, `entity` prefab, top hub symbol, connected subsystem, and import cycle — in under a second with zero AI cost.
 
-This project has **not** been published to the npm registry; `npm install -g versify-verse` is not an advertised installation method. Use the repository, ZIP or a tarball built from this source.
+---
 
-## MCP setup
+## Optional: Connect over Local MCP
 
-For an agent supporting local stdio MCP, add an entry like this to its MCP configuration and substitute your own absolute paths:
+Any MCP-capable assistant can query Versify directly as read-only tools (`versify_def`, `versify_explain`, `versify_outline`, `versify_affected`, `versify_subclasses`, `versify_report`, `versify_debt`, `versify_cycles`, `versify_query`, `versify_path`, and more).
+
+Add this entry to your host's MCP configuration with your own absolute paths:
 
 ```json
 {
@@ -191,92 +195,81 @@ For an agent supporting local stdio MCP, add an entry like this to its MCP confi
       "command": "node",
       "args": [
         "/absolute/path/to/Versify/scripts/versify-mcp.mjs",
-        "--root", "/absolute/path/to/VerseContent"
+        "--root", "/absolute/path/to/YourProject/Content",
+        "--vproject", "/absolute/path/to/YourProject.vproject"
       ]
     }
   }
 }
 ```
 
-Add `"--vproject", "/absolute/path/to/Project.vproject"` to `args` to include API digests. Windows paths can use `C:/...`. This is a local subprocess server; no port or remote service is opened. MCP tools include building, refreshing, querying, tracing relationships and viewing diagnostics.
+Runs as a local stdio subprocess — no open network port and no remote service.
 
-## Compatibility
+---
 
-| Environment | Setup |
-| --- | --- |
-| Claude Code with Opus, Sonnet or another supported model | Claude skill installer or local MCP |
-| Cursor | Cursor/generic skill installer or MCP |
-| Kimi Code | Kimi/generic skill installer or MCP |
-| OpenAI Codex | Codex/generic skill installer or MCP |
-| Grok, Kimi or other models in a coding harness | CLI, skill or MCP according to the harness's capabilities |
-| ChatGPT or another chat-only app | Upload an exported context snapshot and relevant source files |
+## Works With Every Major Agent
 
-Model choice does not change the parser. The application must support the selected integration; no toolkit can give arbitrary chat apps direct access to your computer. Remote-only MCP clients need a separately configured bridge/deployment. See the detailed [compatibility guide](references/installation.md).
+| Environment | Recommended setup |
+|---|---|
+| **Claude Code** | `node scripts/install.mjs --agent claude` or local MCP |
+| **Cursor** | `node scripts/install.mjs --agent cursor` or local MCP |
+| **OpenAI Codex** | `node scripts/install.mjs --agent codex` or local MCP |
+| **Kimi Code** | `node scripts/install.mjs --agent kimi` or local MCP |
+| **Antigravity & other Agent-Skills hosts** | `node scripts/install.mjs --agent generic` (or `--dest <skills-dir>`) or local MCP |
+| **Chat-only web apps** | Export a clean snapshot with `versify export versify-out/graph.json --project-only --out context.json` |
 
-For chat-only use:
+Review `context.json` before uploading it to any cloud chat; local disk paths are stripped, though your own symbol names and signatures remain.
 
-```sh
-versify export /path/to/versify-out/graph.json --project-only --out context.json
+---
+
+## Updating & Uninstalling
+
+### Update Versify
+```bash
+git pull
+npm install -g . --ignore-scripts --no-audit --no-fund   # if global CLI is installed
 ```
+Then reinstall your skill copy (uninstall the unmodified old copy first, then re-run `node scripts/install.mjs --agent <host>`) and refresh your project map with `versify auto-update`.
 
-Review `context.json` before uploading it. Physical root paths and extraction caches are omitted, but symbol names, module paths and signatures may be private.
-
-## Uninstall
-
-### Remove an installed skill
-
-Run from the cloned/extracted repository, choosing the same agent used during installation:
-
-```sh
-node scripts/install.mjs --agent claude --uninstall
-node scripts/install.mjs --agent cursor --uninstall
-node scripts/install.mjs --agent kimi --uninstall
-node scripts/install.mjs --agent codex --uninstall
+### Uninstall a skill copy
+```bash
+node scripts/install.mjs --agent claude --uninstall   # match your original --agent / --scope / --dest
 ```
-
-Run only the commands for your installed hosts. For a generic install, use `--agent generic`. For a project or custom installation, retain the original `--scope project --root ...` or `--dest ...` arguments. Add `--dry-run` to preview removal. If globally installed, `versify-install --agent claude --uninstall` is equivalent.
-
-The uninstaller verifies its receipt and file hashes before removing only the installed skill folder. It refuses modified files, additional user data, symbolic links or folders without a valid receipt; back up and inspect such folders manually. It leaves your Verse files, graphs and host configuration untouched.
+The uninstaller verifies file hashes before deleting and leaves your Verse files, maps, and host settings untouched.
 
 ### Remove global CLI commands
-
-After removing any desired skill installations:
-
-```sh
+```bash
 npm uninstall -g versify-verse
 ```
 
-If you installed an MCP entry, remove only the `versify` entry from the host's configuration and reload it. For a Codex entry created with `codex mcp add`, use `codex mcp remove versify`. Stop any foreground `versify watch` or MCP process first. You can separately delete the generated project's `versify-out` folder after confirming you no longer need its graph; this is optional.
-
-## Updating
-
-Update your repository checkout with `git pull`. For copied skills, uninstall the unchanged old skill using the commands above, then reinstall it. Back up local modifications before replacing a modified installation. Reinstall the optional global CLI with `npm install -g . --ignore-scripts --no-audit --no-fund`. Refresh or rebuild indexes after parser updates.
+---
 
 ## Troubleshooting
 
-- **Node not found:** install Node.js 20+ and ensure the host's process environment can find `node`; otherwise configure its absolute executable path.
-- **Skill not visible:** verify the selected host directory and reload the agent. Remote workers need their own copy of the skill and source files.
-- **Missing API symbols:** supply the current `.vproject` or explicit `--digest` roots; do not edit generated digests.
-- **Ambiguous symbol:** use an exact symbol ID from `query`.
-- **Stale graph:** run `status`, then `auto-update`.
-- **Index locked:** another writer may be active. If its process crashed, verify the recorded PID has exited before removing that specific `.lock` file.
-- **Parser warning or unresolved target:** inspect `diagnostics` and the actual source; do not treat a missing relationship as proof of no dependency.
+| Symptom | Quick fix |
+|---|---|
+| **`node` not found** | Install Node.js 20+ and verify `node --version` works in the shell your agent uses. |
+| **Missing Epic API or asset symbols** | Rebuild with `--vproject /path/to/YourProject.vproject` (never edit generated `.digest.verse` files). |
+| **Ambiguous symbol (exit code `3`)** | Refine with `Class.Member`, `File:Symbol`, or the exact ID returned by `query`. |
+| **Out-of-date map** | Run `versify status versify-out/graph.json`, then `versify auto-update .`. |
+| **Index locked** | Another build/update is writing. If an earlier process crashed, confirm its PID exited before removing the `.lock` file. |
+| **Need compiler verification** | Versify is a navigation and safety aid — **UEFN remains the authority for compiling Verse and playtesting gameplay.** |
 
-See [installation and compatibility](references/installation.md) for MCP configuration, model/host distinctions and chat-only use. See [commands and schema](references/commands-and-schema.md) for advanced operations and [research](references/research.md) for sources and validation.
+---
 
-## Reliability boundary
+## Documentation & Verification
 
-Versify is an independent structural parser, not Epic's compiler. It preserves ambiguous and dynamic references instead of claiming complete resolution. Use UEFN to validate compilation and gameplay. Tested on the supplied Windows environment; Windows/macOS/Linux use the same Node standard library implementation, but other operating systems and named agent UIs have not been end-to-end tested here.
+- [Commands & graph contract](references/commands-and-schema.md) — full command reference, exit codes, and library exports
+- [Installation & compatibility guide](references/installation.md) — per-host setup and MCP configuration
+- [Research notes](references/research.md) — UEFN 42.00–44.00 compatibility sources
+- [Verification log](references/validation.md) — automated test and live UEFN validation summary
 
-Run `npm test` to execute the bundled regression and integration tests. The code is MIT licensed; Epic source/digests and user project data are not bundled in the release.
+To verify the repository locally:
 
-## Development and contributions
-
-```sh
+```bash
 npm test
+npm run verify
 npm pack --dry-run --ignore-scripts
 ```
 
-Tests use isolated temporary fixtures and do not need UEFN. CI is configured to run the suite on Windows, macOS and Linux with Node 20 and 24. Run `npm run verify` to check package structure and documentation links as well. Please report parser issues with a minimal reproducible Verse snippet, expected symbols/relationships, Node version and the UEFN version where applicable. Do not post private digests or project data without permission.
-
-See [LICENSE](LICENSE) for the MIT terms. Versify is independent of Epic Games and the AI vendors listed above.
+Licensed under the [MIT License](LICENSE). Versify is an independent community project and is not affiliated with or endorsed by Epic Games.

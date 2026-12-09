@@ -2,11 +2,11 @@
 import { createHash } from 'node:crypto';
 export const hash = text => createHash('sha256').update(text).digest('hex');
 const composites = new Set(['class', 'interface', 'struct', 'enum', 'module']);
-const controls = new Set(['if', 'else', 'for', 'loop', 'case', 'then', 'block', 'race', 'rush', 'sync', 'spawn', 'branch', 'defer', 'return', 'set', 'not', 'and', 'or', 'yield', 'where']);
-const constructors = new Set(['array', 'map', 'option', 'tuple', 'type', 'external']);
+const controls = new Set(['if', 'else', 'for', 'loop', 'case', 'then', 'block', 'race', 'rush', 'sync', 'spawn', 'branch', 'defer', 'return', 'set', 'not', 'and', 'or', 'yield', 'where', 'profile']);
+const constructors = new Set(['array', 'map', 'weak_map', 'option', 'tuple', 'type', 'external', 'logic', 'subtype', 'castable_subtype', 'concrete_subtype']);
 
 export function lex(text) {
-  const tokens = [], diagnostics = [];
+  const tokens = [], diagnostics = [], notes = [];
   let p = 0, line = 1, column = 1;
   const advance = () => { const c = text[p++]; if (c === '\n') { line++; column = 1; } else column += c === '\t' ? 4 : 1; return c; };
   const emit = (kind, start, ln, col) => tokens.push({ kind, value: text.slice(start, p), start, end: p, line: ln, column: col });
@@ -69,7 +69,13 @@ export function lex(text) {
         if (depth) warn('Unterminated block comment', ln);
         continue;
       }
-      if (c === '#') { while (p < text.length && text[p] !== '\n') advance(); continue; }
+      if (c === '#') {
+        const cStart = p, cLine = line;
+        while (p < text.length && text[p] !== '\n') advance();
+        const tagMatch = text.slice(cStart + 1, p).trim().match(/^(NOTE|WHY|TODO|FIXME|shortcut)\s*:\s*(.+)$/i);
+        if (tagMatch) notes.push({ tag: tagMatch[1].toLowerCase(), text: tagMatch[2].trim(), line: cLine });
+        continue;
+      }
       if (c === '"' || c === "'") { quoted(c); continue; }
       if (c === '<') {
         const spec = text.slice(p).match(/^<[A-Za-z_]\w*(?:\s*\{[^}\n]*\})?>/);
@@ -105,11 +111,11 @@ export function lex(text) {
     }
   });
   for (const i of stack) warn(`Unclosed ${tokens[i].value}`, tokens[i].line);
-  return { tokens, matches, diagnostics };
+  return { tokens, matches, diagnostics, notes };
 }
 
 export function parseVerse(text, sourceFile, options = {}) {
-  const { tokens: ts, matches, diagnostics } = lex(text);
+  const { tokens: ts, matches, diagnostics, notes } = lex(text);
   const nodes = [], references = [], imports = [], bindings = [];
   const fileId = `file::${sourceFile}`;
   const file = { id: fileId, label: sourceFile.split('/').at(-1), kind: 'file', sourceFile, sourceLocation: `${sourceFile}:1`, line: 1, endLine: text.split('\n').length, packagePath: options.packagePath || '', modulePath: options.modulePath || options.packagePath || '', external: !!options.external };
@@ -134,11 +140,25 @@ export function parseVerse(text, sourceFile, options = {}) {
     }
     if (s < b) out.push([s, b]); return out;
   }
+  function skipAttrs(i, limit = ts.length) {
+    while (i < limit) {
+      i = skipNL(i);
+      if (val(i) !== '@') break;
+      i++;
+      if (val(i) === '(' && matches.has(i) && val(matches.get(i) - 1) === ':') i = matches.get(i) + 1;
+      if (ts[i]?.kind === 'id') {
+        i++;
+        while (val(i) === '.' && ts[i + 1]?.kind === 'id') i += 2;
+      }
+      while (['{', '('].includes(val(i)) && matches.has(i)) i = matches.get(i) + 1;
+    }
+    return skipNL(i);
+  }
   function params(a, b) {
     return parts(a, b).map(([s, e]) => {
-      s = skipNL(s); const optional = val(s) === '?'; if (optional) s++;
-      const colon = topFind(s, e, [':']), equal = topFind(s, e, ['=']);
-      return { name: colon > s ? joined(s, colon) : '', type: colon >= 0 ? joined(colon + 1, equal >= 0 ? equal : e) : '', optional, line: ts[s]?.line || 1 };
+      s = skipAttrs(s, e); const optional = val(s) === '?'; if (optional) s++;
+      const colon = topFind(s, e, [':']), stopType = topFind(colon >= 0 ? colon + 1 : s, e, ['=', 'where']);
+      return { name: colon > s ? joined(s, colon) : '', type: colon >= 0 ? joined(colon + 1, stopType >= 0 ? stopType : e) : '', optional, line: ts[s]?.line || 1 };
     });
   }
   function statementEnd(start, limit) {
@@ -167,7 +187,15 @@ export function parseVerse(text, sourceFile, options = {}) {
     if (ts[a]?.kind === 'newline' && ts[next]?.column > ts[start].column) {
       const b = indentEnd(start, a, limit); return { a: next, b, end: b };
     }
-    const b = statementEnd(a, limit); return { a, b, end: b };
+    const b = statementEnd(a, limit);
+    if (b > a && val(b - 1) === ':' && ts[b]?.kind === 'newline') {
+      const after = skipNL(b);
+      if (after < limit && ts[after].column > ts[start].column) {
+        const blockEnd = indentEnd(start, b, limit);
+        return { a, b: blockEnd, end: blockEnd };
+      }
+    }
+    return { a, b, end: b };
   }
   function declaration(start, limit, parent, attributes) {
     let i = start, mutable = false, qualifier = '', receiver = null;
@@ -190,7 +218,7 @@ export function parseVerse(text, sourceFile, options = {}) {
     const sep = i++;
     if (val(sep) === ':=' && composites.has(val(i))) {
       kind = val(i++); i = skipSpec(i);
-      if (val(i) === '(' && matches.has(i)) { bases = parts(i + 1, matches.get(i)).map(([s, e]) => joined(s, e)); i = skipSpec(matches.get(i) + 1); }
+      if (val(i) === '(' && matches.has(i)) { bases = parts(i + 1, matches.get(i)).map(([s, e]) => joined(skipAttrs(s, e), e)).filter(Boolean); i = skipSpec(matches.get(i) + 1); }
       headerEnd = i;
       if (val(i) === ':' || val(i) === '{' || val(skipNL(i)) === '{') body = bodyRange(start, val(i) === ':' ? i : skipNL(i), limit);
       end = body?.end ?? statementEnd(i, limit);
@@ -205,7 +233,7 @@ export function parseVerse(text, sourceFile, options = {}) {
       kind = ['class', 'interface', 'struct'].includes(parent.kind) ? 'field' : mutable ? 'variable' : 'constant';
       const stop = statementEnd(i, limit), eq = topFind(i, stop, ['=']);
       if (val(sep) === ':') type = joined(i, eq >= 0 ? eq : stop);
-      else if (['type', 'tuple', 'int', 'float', 'string', 'logic'].includes(val(i)) || val(i) === '[' || (ts[i]?.kind === 'id' && i + 1 === stop)) kind = 'type_alias';
+      else if (['type', 'tuple', 'int', 'float', 'string', 'logic'].includes(val(i)) || val(i) === '[' || (ts[i]?.kind === 'id' && i + 1 === stop) || (val(i) === '(' && matches.has(i) && val(matches.get(i) - 1) === ':' && ts[matches.get(i) + 1]?.kind === 'id' && matches.get(i) + 2 === stop)) kind = 'type_alias';
       headerEnd = eq >= 0 ? eq : val(sep) === ':=' ? sep : stop;
       if (eq >= 0 || val(sep) === ':=') body = bodyRange(start, eq >= 0 ? eq : sep + 1, limit);
       end = body?.end ?? stop;
@@ -286,10 +314,16 @@ export function parseVerse(text, sourceFile, options = {}) {
     while (i < b) {
       i = skipNL(i); if (i >= b) break;
       if ([';', ','].includes(val(i))) { i++; continue; }
-      if (val(i) === '@' && ts[i + 1]?.kind === 'id') {
-        attributes.push(val(i + 1)); i += 2;
-        while (['{', '('].includes(val(i)) && matches.has(i)) i = matches.get(i) + 1;
-        continue;
+      if (val(i) === '@') {
+        let j = i + 1;
+        if (val(j) === '(' && matches.has(j) && val(matches.get(j) - 1) === ':') j = matches.get(j) + 1;
+        if (ts[j]?.kind === 'id') {
+          let attrName = val(j++);
+          while (val(j) === '.' && ts[j + 1]?.kind === 'id') { attrName += '.' + val(j + 1); j += 2; }
+          attributes.push(attrName);
+          while (['{', '('].includes(val(j)) && matches.has(j)) j = matches.get(j) + 1;
+          i = j; continue;
+        }
       }
       if (val(i) === 'using' && val(i + 1) === '{' && matches.has(i + 1)) {
         const close = matches.get(i + 1);
@@ -312,5 +346,5 @@ export function parseVerse(text, sourceFile, options = {}) {
   scope(0, ts.length, file);
   // A call is often found both through its receiver chain and its own token.
   const unique = new Map(references.map(r => [JSON.stringify(r), r]));
-  return { nodes, references: [...unique.values()], imports, bindings, diagnostics: diagnostics.map(d => ({ ...d, sourceFile })) };
+  return { nodes, references: [...unique.values()], imports, bindings, notes: notes.map(n => ({ ...n, sourceFile })), diagnostics: diagnostics.map(d => ({ ...d, sourceFile })) };
 }

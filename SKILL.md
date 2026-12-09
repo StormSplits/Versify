@@ -1,55 +1,61 @@
 ---
 name: versify
-description: Index and navigate Epic Verse and UEFN code with a local structural graph. Use for finding Verse symbols, tracing calls and event handlers, inspecting modules and inheritance, exploring API digests, and refreshing navigation after Verse edits. Also use when the user invokes Versify. Does not compile Verse or validate gameplay behavior.
+description: Index, navigate, and author Epic Verse and UEFN code with a local structural graph. Use for batched API/digest signature lookups, tracing calls, event subscriptions, and blast radius before editing, exploring devices and Scene Graph components, auditing import cycles or shortcut debt, and keeping Verse changes minimal and verified. Does not compile Verse or validate gameplay behavior.
 ---
 
 # Versify
 
-Use the bundled CLI or connected Versify MCP tools to locate code, then read relevant source. Prefer Versify over Graphify for Verse navigation. Requires Node.js 20+ for local execution; no npm dependencies, Bun, Python, network or API key. This skill is model-independent and uses the portable Agent Skills format.
+Use the bundled CLI or Versify MCP tools to pinpoint exact Verse symbols, signatures, and relationships before reading source files. Requires Node.js 20+ using built-in modules only — no npm packages, Python, network, or API keys.
 
-Resolve `scripts/versify.mjs` relative to this skill's actual location; never hardcode the author's installation path. Examples below use `CLI` as a placeholder for that script path, not a literal command. With an npm installation, use `versify` instead of `node CLI`. Windows also has `scripts/versify.cmd`.
+Resolve `scripts/versify.mjs` relative to this skill's location (shown below as `CLI`; use `versify` if installed globally, or `scripts/versify.cmd` on Windows). Never read raw `versify-out/graph.json` directly into context.
 
-## Workflow
+## 1. Build or check freshness
 
-1. Identify the actual source root. If a UEFN `.vproject` is available, inspect its package paths to confirm the project, then pass `--vproject` to include its API and asset digests. Do not guess project paths or API versions. Source-only builds work; use explicit `--digest` paths and `--package-path` when needed.
-2. Build if there is no index. Otherwise check `status` before relying on it and run `auto-update` if stale. Missing roots and parse warnings must not be silently ignored.
-3. Query symbols and inspect their source locations. Use exact IDs when names are ambiguous. No results does not prove absence: inspect diagnostics and fall back to text search/source reading.
-4. After Verse edits, run `update` on edited files before querying again, or `auto-update` after a batch including renames/deletions. Both re-resolve cross-file relationships. No automatic refresh occurs unless `watch` is running.
+1. Identify the Verse source root and, when available, the project's `.vproject` so Epic API and asset digests (`Fortnite.digest.verse`, `Verse.digest.verse`, `UnrealEngine.digest.verse`, `*-Assets.digest.verse`) are indexed alongside project code.
+2. Build if no index exists; otherwise run `status` and refresh with `auto-update` if stale. Do not ignore missing roots or parser warnings.
 
 ```text
-node CLI build . --vproject /path/to/project.vproject
+node CLI build . --vproject /path/to/Project.vproject
 node CLI status versify-out/graph.json
-node CLI query versify-out/graph.json OnBegin --project-only --limit 30
-node CLI query versify-out/graph.json creative_device --exact --json
-node CLI callers versify-out/graph.json my_device.HandleEvent
-node CLI callees versify-out/graph.json my_device.OnBegin --relations calls,subscribes,constructs
-node CLI file versify-out/graph.json my_device.verse
-node CLI path versify-out/graph.json my_device.OnBegin my_device.Cleanup --directed --relations calls
-node CLI update versify-out/graph.json my_device.verse
+node CLI update versify-out/graph.json EditedFile.verse
 node CLI auto-update .
 ```
 
-Quote paths containing spaces using the host shell's syntax. Update paths are relative to the graph's source root or absolute. Use `/` in graph-relative filenames. `auto-update` compares SHA-256 hashes and works without Git. `--digest` is repeatable. Source and digest files are read only; output is a local JSON index. Never modify generated digests to fix navigation.
+## 2. Navigate with terse & batched queries first
 
-## Interpret results
+Pick the smallest command that answers your question in one call, then read only the exact source lines you still need:
 
-The parser extracts modules, classes, interfaces, structs, enums, functions, extension methods, fields, constants, variables and type aliases. It retains signatures, parameters, locations, attributes and specifiers. Indentation/braces, multiline parameters, qualified digest declarations, generic factories, comments and string interpolation are handled.
+| Question | Cheapest 1-call command |
+|---|---|
+| Exact signatures / lines for 1 or many symbols (project or Epic digests) | `node CLI def graph.json Sym1 Sym2 Class.Member --members` |
+| Full symbol card (signature, callers, callees, subscriptions, local unresolved) | `node CLI explain graph.json Class.Method` |
+| File structure without reading a whole large `.verse` file | `node CLI outline graph.json path/file.verse --signatures` |
+| Refactoring blast radius (transitive callers, subscribers, constructors) | `node CLI affected graph.json Symbol --depth 3` |
+| All `creative_device` or Scene Graph `component` subclasses (+ override line) | `node CLI subclasses graph.json creative_device --project-only --method OnBegin` |
+| Broad symbol search, call path, or module importers | `query --project-only --limit 20` / `path --directed` / `importers` |
+| Whole-project architecture overview, import cycles, or `# shortcut:` debt | `report` / `cycles` / `debt --tag shortcut` |
 
-Containment and import syntax have `EXTRACTED` edges. Resolved calls, inheritance, construction, casts and subscriptions have `INFERRED` edges. `subscribes` links a callback passed to an event; it is not an immediate call. Resolution uses lexical/module context, explicit types, simple receiver chains and inheritance. Ambiguous overloads and dynamic targets remain in `unresolved`, with candidates where available.
+- **Batch digest lookups in one `def` call** instead of running separate searches or opening huge `.digest.verse` files. `def` returns short paths (`Fortnite.digest.verse:7865`) and exact Verse signatures (including overloads).
+- Terse lookups (`def`, `explain`, `outline`, `affected`) exit `0` on match, `3` when ambiguous (refine with `Class.Member`, `File:Symbol`, or exact ID), and `4` when not found.
+- No match does not prove absence: check `diagnostics` and fall back to text search for dynamic calls or complex generics.
 
-This is an independent structural parser, not Epic's compiler or an official Verse Tree-sitter grammar. It does not prove compilation, effect/access correctness, runtime dispatch or complete call coverage. Complex generic substitutions, higher-order values, local `using`, operator desugaring and inferred container types may remain unresolved. Continue using UEFN to validate code. Zero parser warnings is not a compilation result.
+## 3. Write minimal, verified Verse (read before edit)
 
-## Advanced use and integration
+1. **Trace scope first:** Before editing a shared class, helper, or device, run `affected` / `explain` to see every caller, event subscription, and subclass it touches. Never guess Epic digest signatures — verify them with `def`.
+2. **Take the smallest complete Verse solution:**
+   - Reuse existing project helpers, devices, Scene Graph components, and reflected widgets first (check `report` / `outline`).
+   - Next, use built-in Verse/Fortnite/UE APIs verified in the project's digests via `def`.
+   - Write only the minimum clean Verse code the task requires — no speculative wrappers, unused abstractions, or extra config nobody asked for.
+3. **Never cut UEFN/Verse safety:** Preserve failable-context (`<decides>`) boundaries, `@editable` / `@editable_slider` / `@editable_number` defaults, `creative_device` cleanup (`PlayerRemovedEvent()`, `[]cancelable` cancellation in `OnEnd<override>()`), Scene Graph `component` lifecycle rules (`class<final_super>(component)`, `(super:)OnBeginSimulation()`, TickEvent/subscription cleanup in `OnEndSimulation<override>()`), strict `<public>`/`<protected>` visibility on scoped interfaces, and trust-boundary validation.
+4. **Mark deliberate shortcuts:** Record known limits with `# shortcut: <limit>, <when to upgrade>` and audit them with `node CLI debt graph.json --tag shortcut`.
+5. **Refresh and verify honestly:** After editing, run `update`/`auto-update` to refresh the graph, then compile in UEFN. End with what was verified (static graph, live UEFN compile) vs. what remains unverified (in-editor playtest, runtime networking).
 
-- `diagnostics graph.json --json`: inspect parser warnings and unresolved sites.
-- `diff before.json after.json --json`: compare graph snapshots.
-- `label graph.json labels.json`: attach agent/user-supplied labels, mapping exact IDs to string arrays. Read source before choosing semantic labels. Refresh preserves labels; full rebuild starts fresh.
-- `watch . --interval 2000`: foreground refresh until stopped; no service or host settings are installed.
-- `export graph.json --out context.json --project-only`: portable context for chat-only systems; inspect the export before sharing.
-- `help`: full CLI syntax.
+## 4. Reliability boundary & references
 
-With MCP, the server pins one project root at startup. Use `versify_build`/`versify_refresh`, then `versify_query`, `versify_neighbors`, `versify_path`, `versify_file`, `versify_status`, `versify_diagnostics` and `versify_export`. Tool results report ambiguity and warnings. The MCP transport is local stdio; remote-only chat connectors need a separately configured bridge or a portable export.
+Versify is an independent structural Verse parser, not Epic's compiler. `contains`, `method`, and `imports` are `EXTRACTED`; `calls`, `subscribes`, `constructs`, `casts`, `inherits`, and `resolves_to` are `INFERRED`. Zero parser warnings is not a compilation result — always use UEFN to validate compilation and gameplay.
 
-For installation, compatibility and agent-specific examples read [references/installation.md](references/installation.md). For schema and limits read [references/commands-and-schema.md](references/commands-and-schema.md). Research and test evidence are in [references/research.md](references/research.md).
+MCP exposes the same read-only navigation (`versify_def`, `versify_explain`, `versify_outline`, `versify_affected`, `versify_subclasses`, `versify_importers`, `versify_cycles`, `versify_report`, `versify_debt`, plus `versify_build`/`versify_refresh`/`versify_query`/`versify_neighbors`/`versify_file`/`versify_path`/`versify_status`/`versify_diagnostics`/`versify_export`).
 
-When modifying implementation, run `node --test <skill-dir>/scripts/*.test.mjs` (or `npm test` from the package). Test requested real-world corpora and report actual warnings/unresolved counts. Index writes use locks; if a process crashes, verify the PID in the specific `.lock` file is no longer running before removing it.
+For installation and MCP setup see [references/installation.md](references/installation.md). For full CLI/schema details see [references/commands-and-schema.md](references/commands-and-schema.md). For research and validation see [references/research.md](references/research.md).
+
+When modifying Versify itself, run `npm test` and `npm run verify`.

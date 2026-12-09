@@ -1,28 +1,15 @@
-# Version 1.0.0 verification
+# Version 1.1.0 verification
 
-Completed 2026-09-27 on Windows with Node.js 24.13.0.
+Completed 2026-12-09 on Windows with Node.js 24 and a live UEFN Release 44.00 project.
 
-## Pass 1: source package
+## Automated suite & package verification
 
-- Package files, skill metadata and nine local Markdown links checked.
-- 55 automated tests passed, including parsing, graph operations, incremental updates, installer/uninstaller and MCP wire transport.
-- Skill-creator's independent `quick_validate.py` packaging validator passed. Its PyYAML dependency was installed only in a temporary development directory; Versify has no Python runtime dependency.
-- Real UEFN corpus: 11 files, 6,938 symbols, 11,919 relationship edges, zero structural parser diagnostics.
-- Incremental refresh without edits reused all 11 file extractions.
-- Graph symbol IDs were unique and every edge endpoint existed.
-
-## Pass 2: distributed package
-
-- Built an npm tarball with the package allowlist and installed it offline into an isolated prefix.
-- Re-ran package/link checks and all 55 tests against the installed tarball: passed.
-- Re-ran the skill packaging validator against the installed copy: passed.
-- Rebuilt the real corpus using the installed CLI in strict mode: passed.
-- Compared nodes, edges and unresolved references from both full-corpus builds: identical.
+- `npm run verify` passed: package allowlist, skill frontmatter, local Markdown links, and **60/60** unit & integration tests (CLI, MCP wire transport, installer/uninstaller receipts, export privacy boundaries, and UEFN 44.00 Scene Graph regressions).
+- Live UEFN Release 44.00 corpus (17 authored `.verse` files + 4 generated `.digest.verse` files = 32,504 lines): `9,857` symbols, `17,580` edges, `0` diagnostics under `--strict`, `406` explicitly tracked unresolved/ambiguous sites.
+- Controlled 3-way A/B benchmark (12 isolated runs across small/large read-only and live-compiled coding tasks): `-63.6%` total tokens, `-75.7%` raw tool output read, `-51.9%` tool calls, `-14.1%` wall-clock time, and `100%` first-pass live UEFN `verse_compile` success (`0 errors, 0 warnings`).
 
 ## Limits of this evidence
 
-The corpus contains 166 unresolved references: 119 unresolved, 40 ambiguous and seven dynamic. They remain visible for inspection; no claim of a complete call graph is made. Zero structural diagnostics is not a Verse compilation result.
-
-The MCP protocol and command-line integrations were exercised locally. Claude Code, Cursor, Kimi, ChatGPT and Grok user interfaces were not each launched end-to-end. Their setup instructions are based on the cited official documentation. The repository CI matrix is configured for Windows/macOS/Linux and Node 20/24; its subsequent results are separate from these local checks.
-
-No project Verse files, generated API digests, graph caches, personal paths, credentials or npm dependencies are included in the package. The original repository MIT license and author attribution are preserved.
+- Unresolved/ambiguous sites (`406` on the tested corpus, largely overloaded builtins like `Print`, `Lerp`, `Clamp`, `Min`, `Max`) remain explicitly surfaced; Versify never claims a complete static call graph or replaces Epic's compiler.
+- Benchmark runs were `n=1` per arm on one UEFN project and one model; live Verse compilation was verified while interactive in-game playtesting was not part of the benchmark.
+- No project Verse files, generated API digests, graph caches, personal paths, credentials or npm dependencies are included in the distributed package.

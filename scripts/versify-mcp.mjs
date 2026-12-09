@@ -4,7 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { isMain } from './entrypoint.mjs';
-import { buildIndex, refresh, readJSON, writeJSON, acquireLock, findSymbol, neighbors, fileSymbols, shortestPath, status, exportContext, VERSION } from './verse-graph.mjs';
+import {
+  buildIndex, refresh, readJSON, writeJSON, acquireLock,
+  findSymbol, neighbors, fileSymbols, shortestPath, status, exportContext,
+  definitions, explainSymbol, fileOutline, affectedOf, subclassesOf, importersOf, importCycles, architectureReport, listNotes,
+  VERSION
+} from './verse-graph.mjs';
 
 const text = { type: 'string' };
 const paging = { offset: { type: 'integer', minimum: 0 }, limit: { type: 'integer', minimum: 1, maximum: 500 } };
@@ -18,7 +23,16 @@ export const toolDefinitions = [
   spec('versify_file', 'List symbols in one graph-relative Verse source file, or an indexed absolute digest path.', { file: text, ...paging }, ['file']),
   spec('versify_path', 'Find a shortest relationship path between exact symbols. Relations can restrict to calls.', { from: text, to: text, directed: { type: 'boolean' }, relations: { type: 'array', items: text } }, ['from', 'to']),
   spec('versify_diagnostics', 'Page through parser warnings or unresolved/ambiguous call targets. Zero warnings does not mean valid Verse.', { category: { type: 'string', enum: ['parser', 'unresolved'] }, ...paging }),
-  spec('versify_export', 'Return a paged portable symbol/edge snapshot without physical root paths or extraction caches. May contain private source signatures.', { projectOnly: { type: 'boolean' }, category: { type: 'string', enum: ['nodes', 'edges'] }, ...paging })
+  spec('versify_export', 'Return a paged portable symbol/edge snapshot without physical root paths or extraction caches. May contain private source signatures.', { projectOnly: { type: 'boolean' }, category: { type: 'string', enum: ['nodes', 'edges'] }, ...paging }),
+  spec('versify_def', 'Batched terse definition & signature lookup for one or more Verse symbols (project or Epic digests), optionally including class/module members.', { names: { type: 'array', items: text }, exact: { type: 'boolean' }, projectOnly: { type: 'boolean' }, members: { type: 'boolean' } }, ['names']),
+  spec('versify_explain', 'Single-call symbol card: exact signature, location, bases/subclasses, members, incoming callers/subscribers, outgoing calls/subscriptions, and local unresolved sites.', { symbol: text, projectOnly: { type: 'boolean' }, relations: { type: 'array', items: text } }, ['symbol']),
+  spec('versify_outline', 'Line-ordered hierarchical outline of a Verse source or digest file with line spans and signatures.', { file: text }, ['file']),
+  spec('versify_affected', 'Transitive reverse blast-radius traversal: callers, subscribers, constructors, and subclasses impacted by changing a symbol.', { symbol: text, depth: { type: 'integer', minimum: 1, maximum: 8 }, projectOnly: { type: 'boolean' }, relations: { type: 'array', items: text } }, ['symbol']),
+  spec('versify_subclasses', 'List all direct and transitive subclasses of a base class/interface (e.g. creative_device, component), optionally showing a named override method.', { base: text, projectOnly: { type: 'boolean' }, method: text }, ['base']),
+  spec('versify_importers', 'List files importing a Verse module path or substring.', { target: text }, ['target']),
+  spec('versify_cycles', 'Detect circular file/module import cycles (shortest first).', { projectOnly: { type: 'boolean' } }),
+  spec('versify_report', 'Zero-LLM architecture summary: devices, Scene Graph components, top hub symbols, connected subsystems, import cycles, unresolved hotspots, and notes.', { topN: { type: 'integer', minimum: 1, maximum: 50 } }),
+  spec('versify_debt', 'List extracted # shortcut:, # todo:, # note:, and # why: comments with file:line locations.', { tag: text, projectOnly: { type: 'boolean' } })
 ];
 function checkArguments(definition, args) {
   if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('Arguments must be an object');
@@ -64,6 +78,15 @@ export function createServer({ root, vproject, digests = [], packagePath, output
         case 'versify_path': result = { path: shortestPath(g, args.from, args.to, { directed: args.directed, relations: args.relations }) }; break;
         case 'versify_diagnostics': result = page(args.category === 'unresolved' ? g.unresolved : g.diagnostics, args); break;
         case 'versify_export': { const exported = exportContext(g, args); result = { format: exported.format, note: exported.note, ...page(exported[args.category || 'nodes'], args) }; break; }
+        case 'versify_def': result = { results: definitions(g, args.names, { exact: args.exact, projectOnly: args.projectOnly, members: args.members }) }; break;
+        case 'versify_explain': result = explainSymbol(g, args.symbol, { projectOnly: args.projectOnly, relations: args.relations }); break;
+        case 'versify_outline': result = fileOutline(g, args.file); break;
+        case 'versify_affected': result = affectedOf(g, args.symbol, { depth: args.depth || 3, projectOnly: args.projectOnly, relations: args.relations }); break;
+        case 'versify_subclasses': result = subclassesOf(g, args.base, { projectOnly: args.projectOnly, method: args.method || null }); break;
+        case 'versify_importers': result = importersOf(g, args.target); break;
+        case 'versify_cycles': result = importCycles(g, { projectOnly: args.projectOnly !== false }); break;
+        case 'versify_report': result = architectureReport(g, { topN: args.topN || 10 }); break;
+        case 'versify_debt': result = listNotes(g, { tag: args.tag || null, projectOnly: args.projectOnly !== false }); break;
       }
     }
     return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result };

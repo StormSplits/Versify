@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { lex, parseVerse } from './verse-parser.mjs';
-import { buildIndex, refresh, resolveGraph, findSymbol, oneSymbol, callersOf, calleesOf, shortestPath, graphDiff, labelNodes, writeJSON, readJSON, status, fileSymbols, acquireLock } from './verse-graph.mjs';
+import { buildIndex, refresh, resolveGraph, findSymbol, oneSymbol, callersOf, calleesOf, shortestPath, graphDiff, labelNodes, writeJSON, readJSON, status, fileSymbols, acquireLock, definitions, explainSymbol, fileOutline, affectedOf, subclassesOf, importersOf, importCycles, architectureReport, listNotes } from './verse-graph.mjs';
 
 const graph = (sources, options = {}) => resolveGraph(Object.entries(sources).map(([name, code]) => ({ sourceFile: name, result: parseVerse(code, name, options) })));
 const symbols = result => result.nodes.filter(n => n.kind !== 'file');
@@ -268,4 +268,167 @@ test('CLI builds, queries and reports controlled errors', t => {
   const queried = run(['query', 'versify-out/graph.json', 'A', '--exact', '--json']); assert.equal(queried.status, 0, queried.stderr); assert.equal(JSON.parse(queried.stdout)[0].label, 'A');
   const bad = run(['query', 'missing.json', 'A']); assert.equal(bad.status, 1); assert.ok(bad.stderr.startsWith('Versify:'));
   put('bad.verse', '???'); const strict = run(['build', '.', '--strict']); assert.equal(strict.status, 1); assert.equal(readJSON(path.join(root, 'versify-out/graph.json')).files.length, 1);
+});
+
+test('multiline indented field initializers parse without false warnings and capture constructions', () => {
+  const code = `key_item := struct:
+    X : float = 0.0
+holder := class:
+    Items : []key_item = array:
+        key_item{X := 1.0}
+        key_item{X := 2.0}
+    LoopItems : []key_item = for (I := 0..2):
+        key_item{X := 3.0}
+`;
+  const g = graph({ 'm.verse': code });
+  assert.equal(g.diagnostics.length, 0);
+  assert.ok(related(g, 'holder.Items', 'key_item', 'constructs'));
+  assert.ok(related(g, 'holder.LoopItems', 'key_item', 'constructs'));
+});
+
+test('qualified type aliases, extension method return chaining, asset submodules and member indexing resolve cleanly', () => {
+  const code = `using { /Epic/API }
+using { /Game }
+my_vec := (/Epic/API:)vec3
+wallet := class:
+    var Claimed : []logic = array{}
+runner := class:
+    Run(A : agent, W : wallet):void =
+        V := my_vec{X := 1.0}
+        if (C := A.GetChar[]):
+            C.Ping()
+        if (W.Claimed[0]) {}
+        M := Materials.MatA{}
+`;
+  const api = `API := module:
+    vec3 := struct:
+        X : float = 0.0
+    agent := class {}
+    fort_char := class:
+        Ping():void = {}
+    (InA:agent).GetChar()<decides>:fort_char = fort_char{}
+`;
+  const assets = `(/Game:)Materials := module:
+    MatA := class {}
+`;
+  const files = [
+    { sourceFile: 'app.verse', result: parseVerse(code, 'app.verse', { modulePath: '/Game', packagePath: '/Game' }) },
+    { sourceFile: 'api.digest.verse', result: parseVerse(api, 'api.digest.verse', { modulePath: '/Epic', packagePath: '/Epic', external: true }) },
+    { sourceFile: 'assets.digest.verse', result: parseVerse(assets, 'assets.digest.verse', { modulePath: '/Game', packagePath: '/Game', external: true }) }
+  ];
+  const g = resolveGraph(files);
+  assert.equal(oneSymbol(g, 'my_vec').kind, 'type_alias');
+  assert.ok(related(g, 'runner.Run', 'my_vec', 'constructs'));
+  assert.ok(related(g, 'runner.Run', 'API.fort_char.Ping', 'calls'));
+  assert.ok(related(g, 'runner.Run', 'Materials.MatA', 'constructs'));
+  assert.equal(g.unresolved.some(u => u.name === 'Claimed'), false);
+});
+
+test('terse def, explain, outline, affected, subclasses, importers, cycles, report and debt work end-to-end', t => {
+  const { root, put } = workspace(t);
+  put('base.verse', `using { /Game/Sub }
+creative_device := class:
+    OnBegin()<suspends>:void = {}
+# NOTE: Core device base
+# shortcut: fixed retry count, upgrade when networked
+`);
+  put('Sub/sub.verse', `using { /Game }
+my_dev := class(creative_device):
+    OnBegin<override>()<suspends>:void = Helper()
+    Helper():void = Leaf()
+    Leaf():void = {}
+    Overload():void = {}
+    Overload(X:int):void = {}
+`);
+  const g = buildIndex(root, { packagePath: '/Game' });
+  const defs = definitions(g, ['my_dev', 'my_dev.Overload', 'MissingSym'], { members: true });
+  assert.equal(defs[0].status, 'ok'); assert.ok(defs[0].matches[0].members.length >= 4);
+  assert.equal(defs[1].status, 'overloads'); assert.equal(defs[1].matches.length, 2);
+  assert.equal(defs[2].status, 'not_found');
+
+  const exp = explainSymbol(g, 'my_dev.Helper');
+  assert.equal(exp.status, 'ok');
+  assert.equal(exp.incoming[0].node.qualifiedName, 'my_dev.OnBegin');
+  assert.equal(exp.outgoing[0].node.qualifiedName, 'my_dev.Leaf');
+
+  const out = fileOutline(g, 'sub.verse');
+  assert.equal(out.status, 'ok'); assert.equal(out.symbols[0].label, 'my_dev');
+
+  const aff = affectedOf(g, 'my_dev.Leaf', { depth: 3 });
+  assert.equal(aff.status, 'ok');
+  assert.equal(aff.impacted.length, 2);
+  assert.equal(aff.impacted[1].node.qualifiedName, 'my_dev.OnBegin');
+
+  const subs = subclassesOf(g, 'creative_device', { projectOnly: true, method: 'OnBegin' });
+  assert.equal(subs.count, 1); assert.equal(subs.subclasses[0].label, 'my_dev');
+  assert.ok(subs.subclasses[0].method.location.endsWith(':3'));
+
+  const imps = importersOf(g, '/Game/Sub');
+  assert.equal(imps.count, 1); assert.equal(imps.importers[0].shortFile, 'base.verse');
+
+  const cyc = importCycles(g);
+  assert.equal(cyc.count, 1);
+
+  const rep = architectureReport(g);
+  assert.equal(rep.devices.length, 1); assert.equal(rep.cycles.length, 1);
+
+  const debt = listNotes(g, { tag: 'shortcut' });
+  assert.equal(debt.count, 1); assert.match(debt.notes[0].text, /fixed retry count/);
+
+  const cli = fileURLToPath(new URL('./versify.mjs', import.meta.url));
+  const run = args => spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
+  assert.equal(run(['build', '.', '--package-path', '/Game', '--strict']).status, 0);
+  const dOk = run(['def', 'versify-out/graph.json', 'my_dev.Helper', 'my_dev.Overload']);
+  assert.equal(dOk.status, 0); assert.match(dOk.stdout, /Helper\(\):void/); assert.match(dOk.stdout, /OVERLOADS/);
+  const dMiss = run(['def', 'versify-out/graph.json', 'DoesNotExist']);
+  assert.equal(dMiss.status, 4);
+  const cDepth = run(['callers', 'versify-out/graph.json', 'my_dev.Leaf', '--depth', '2']);
+  assert.equal(cDepth.status, 0); assert.match(cDepth.stdout, /my_dev\.OnBegin/);
+  const rOut = run(['report', 'versify-out/graph.json']);
+  assert.equal(rOut.status, 0); assert.match(rOut.stdout, /Versify Architecture Report/);
+});
+
+test('UEFN 44.00 Scene Graph: @available bases, where-constrained extension receivers, (super:) calls, GetComponent[T], FindDescendantComponents(T) and logic{}', () => {
+  const digest = `SceneGraph := module:
+    has_tags := interface {}
+    origin := interface {}
+    component<native><public> := class<abstract><unique><castable><final_super_base>:
+        Entity<native><public>:entity
+        OnBeginSimulation<native><protected>():void = external {}
+    entity<native><public> := class<concrete><unique><castable>(has_tags, @available {MinUploadedAtFNVersion := 4400} origin):
+        GetComponent<native><public>(component_type:castable_subtype(component))<decides><reads>:component_type = external {}
+    (InEntity:entity).FindDescendantComponents<native><public>(component_type:castable_subtype(component))<transacts>:generator(component_type) = external {}
+    (Entity:entity where MemberInfo:subtype(has_tags)).AddChatChannel<native><public>(Name:string):void = external {}
+`;
+  const app = `using { /Verse.org/SceneGraph }
+my_mover := class<final_super>(component):
+    @(/Verse.org/Simulation:)editable_slider(float){MinValue := option{0.0}}
+    var Speed : float = 1.0
+    OnBeginSimulation<override>():void =
+        (super:)OnBeginSimulation()
+        Flag := logic{Speed > 0.0}
+        Entity.AddChatChannel("team")
+        if (SelfMover := Entity.GetComponent[my_mover]):
+            SelfMover.Step()
+        for (DescMover : Entity.FindDescendantComponents(my_mover)):
+            DescMover.Step()
+    Step():void = {}
+`;
+  const files = [
+    { sourceFile: 'sg.digest.verse', result: parseVerse(digest, 'sg.digest.verse', { modulePath: '/Verse.org', packagePath: '/Verse.org', external: true }) },
+    { sourceFile: 'mover.verse', result: parseVerse(app, 'mover.verse', { modulePath: '/Game', packagePath: '/Game' }) }
+  ];
+  const g = resolveGraph(files);
+  assert.equal(g.diagnostics.length, 0);
+  // 1. @available inside entity base list still extracts inherits -> origin
+  assert.ok(related(g, 'SceneGraph.entity', 'SceneGraph.origin', 'inherits'));
+  // 2. (super:)OnBeginSimulation() resolves to component.OnBeginSimulation
+  assert.ok(related(g, 'my_mover.OnBeginSimulation', 'SceneGraph.component.OnBeginSimulation', 'calls'));
+  // 3. where-constrained extension method on entity resolves
+  assert.ok(related(g, 'my_mover.OnBeginSimulation', 'SceneGraph.AddChatChannel', 'calls'));
+  // 4. Parametric GetComponent[my_mover] and FindDescendantComponents(my_mover) resolve Step()
+  const stepCalls = g.edges.filter(e => e.source === oneSymbol(g, 'my_mover.OnBeginSimulation').id && e.target === oneSymbol(g, 'my_mover.Step').id && e.relation === 'calls');
+  assert.equal(stepCalls.length, 2);
+  // 5. Built-in logic{} does not create false unresolved construction
+  assert.equal(g.unresolved.some(u => u.name === 'logic'), false);
 });
